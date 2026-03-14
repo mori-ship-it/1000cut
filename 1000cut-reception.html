@@ -85,6 +85,9 @@ html,body{width:100%;height:100%;font-family:'Noto Sans JP',sans-serif;backgroun
 .tog.green.on{background:var(--green);}
 .btn-x{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.7);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 .btn-x:active{background:rgba(255,255,255,0.2);}
+.chair-sel-btn{flex:1;padding:10px;border:2px solid var(--border);border-radius:8px;background:#fff;font-size:14px;font-weight:700;font-family:'Noto Sans JP',sans-serif;color:var(--gray);cursor:pointer;transition:all 0.15s;}
+.chair-sel-btn.active{background:var(--black);color:#fff;border-color:var(--black);}
+.chair-sel-btn:active{opacity:0.7;}
 
 .s-body{flex:1;padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;}
 .stats{display:flex;gap:8px;}
@@ -215,6 +218,14 @@ html,body{width:100%;height:100%;font-family:'Noto Sans JP',sans-serif;backgroun
   </div>
 
   <div class="s-body">
+    <div style="background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <div style="font-size:10px;font-weight:700;letter-spacing:0.14em;color:var(--gray);margin-bottom:10px;">本日の稼働台数（出勤人数）</div>
+      <div style="display:flex;gap:8px;">
+        <button class="chair-sel-btn" id="chairBtn1" onclick="setChairs(1)">1台</button>
+        <button class="chair-sel-btn" id="chairBtn2" onclick="setChairs(2)">2台</button>
+        <button class="chair-sel-btn active" id="chairBtn3" onclick="setChairs(3)">3台</button>
+      </div>
+    </div>
     <div class="stats">
       <div class="stat"><div class="sn" id="sCnt">0</div><div class="sl">待ち人数</div></div>
       <div class="stat"><div class="sn" id="sMin">0</div><div class="sl">目安待ち(分)</div></div>
@@ -277,7 +288,16 @@ html,body{width:100%;height:100%;font-family:'Noto Sans JP',sans-serif;backgroun
 <div class="toast" id="toast"></div>
 
 <script>
-const CHAIRS = 3; // 椅子台数（待ち時間計算のみに使用）
+let CHAIRS = 3; // 椅子台数（稼働台数）
+
+function setChairs(n){
+  CHAIRS = n;
+  [1,2,3].forEach(i=>{
+    document.getElementById("chairBtn"+i).classList.toggle("active", i===n);
+  });
+  render();
+  toast("稼働台数を"+n+"台に設定しました");
+}
 const AVG = 15;
 const PIN_S = '1111', PIN_M = '9999';
 
