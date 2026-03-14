@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ヘアカット — 混雑状況・受付</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#111;--white:#fff;--off:#f8f6f1;
+  --red:#e63020;--yellow:#f7c800;--green:#22c55e;--orange:#f97316;
+  --gray:#888;--border:#e8e8e8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--off);color:var(--black);}
+
+header{background:var(--black);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.h-logo{font-family:'Bebas Neue',sans-serif;color:#fff;font-size:28px;letter-spacing:0.06em;}
+.h-badge{background:var(--red);color:#fff;font-size:10px;font-weight:700;letter-spacing:0.15em;padding:4px 12px;border-radius:2px;}
+
+.section{max-width:800px;margin:0 auto;padding:24px 20px;}
+.sec-title{font-size:11px;font-weight:700;letter-spacing:0.18em;color:var(--gray);margin-bottom:16px;}
+
+/* ── ライブカード ── */
+.live-card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,0.06);display:flex;align-items:center;gap:20px;margin-bottom:12px;flex-wrap:wrap;}
+.live-dot{width:12px;height:12px;border-radius:50%;background:var(--green);flex-shrink:0;animation:pulse 2s infinite;}
+.live-dot.busy{background:var(--orange);}
+.live-dot.full{background:var(--red);}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(34,197,94,0.2)}50%{box-shadow:0 0 0 8px rgba(34,197,94,0.05)}}
+.live-info{flex:1;min-width:140px;}
+.live-status{font-size:13px;color:var(--gray);margin-bottom:4px;}
+.live-count{font-family:'Bebas Neue',sans-serif;font-size:48px;color:var(--black);line-height:1;}
+.live-count em{font-size:16px;font-family:'Noto Sans JP',sans-serif;font-weight:300;font-style:normal;margin-left:4px;color:var(--gray);}
+.live-time{font-size:13px;color:var(--gray);margin-top:2px;}
+.btn-reserve{background:var(--red);color:#fff;border:none;border-radius:10px;padding:16px 28px;font-size:16px;font-weight:900;font-family:'Noto Sans JP',sans-serif;cursor:pointer;white-space:nowrap;letter-spacing:0.04em;transition:opacity 0.15s,transform 0.1s;}
+.btn-reserve:hover{opacity:0.9;}
+.btn-reserve:active{transform:scale(0.97);}
+.btn-reserve:disabled{background:#ccc;cursor:default;}
+.live-note{font-size:11px;color:var(--gray);text-align:center;margin-top:6px;}
+
+/* ── 受付フォーム ── */
+.reserve-panel{background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,0.06);display:none;margin-bottom:12px;animation:slideDown 0.3s ease;}
+.reserve-panel.show{display:block;}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.rp-title{font-size:15px;font-weight:700;margin-bottom:6px;}
+.rp-rules{font-size:11px;color:var(--gray);margin-bottom:16px;line-height:1.7;background:var(--off);border-radius:8px;padding:10px 14px;}
+.rp-rules li{margin-left:14px;}
+
+.field{margin-bottom:14px;}
+.field-label{font-size:11px;font-weight:700;color:var(--gray);letter-spacing:0.08em;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.field-label .req{background:var(--red);color:#fff;font-size:9px;padding:1px 6px;border-radius:2px;}
+.field-input{
+  width:100%;background:var(--off);
+  border:2px solid var(--border);border-radius:10px;
+  padding:14px 18px;font-size:20px;font-weight:700;
+  font-family:'Noto Sans JP',sans-serif;color:var(--black);
+  outline:none;transition:border-color 0.15s;
+}
+.field-input:focus{border-color:var(--black);}
+.field-input.error{border-color:var(--red);}
+.field-input.ok{border-color:var(--green);}
+.field-err{font-size:11px;color:var(--red);margin-top:5px;min-height:16px;display:flex;align-items:center;gap:4px;}
+.field-hint{font-size:11px;color:var(--gray);margin-top:5px;}
+
+.rp-actions{display:flex;gap:10px;margin-top:4px;}
+.btn-submit-r{flex:1;background:var(--red);color:#fff;border:none;border-radius:8px;padding:14px;font-size:16px;font-weight:900;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:opacity 0.15s;}
+.btn-submit-r:disabled{background:#ccc;cursor:default;}
+.btn-cancel-r{background:var(--off);color:var(--gray);border:1.5px solid var(--border);border-radius:8px;padding:14px 20px;font-size:14px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+
+/* ── 受付完了 ── */
+.reserve-done{background:var(--yellow);border-radius:16px;padding:24px;text-align:center;display:none;margin-bottom:12px;animation:popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);}
+.reserve-done.show{display:block;}
+@keyframes popIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
+.rd-num{font-family:'Bebas Neue',sans-serif;font-size:88px;color:var(--black);line-height:1;}
+.rd-name{font-size:22px;font-weight:900;color:var(--black);margin:6px 0 4px;}
+.rd-wait{font-size:14px;color:rgba(0,0,0,0.5);margin-bottom:4px;}
+.rd-expire{font-size:12px;font-weight:700;color:var(--red);margin-bottom:8px;}
+.rd-msg{font-size:12px;color:rgba(0,0,0,0.4);line-height:1.9;}
+.btn-rd-back{margin-top:14px;background:var(--black);color:#fff;border:none;border-radius:8px;padding:12px 32px;font-size:14px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+
+/* すでに受付済み */
+.already-card{background:#fff3cd;border:2px solid var(--yellow);border-radius:16px;padding:20px 24px;display:none;margin-bottom:12px;}
+.already-card.show{display:block;}
+.already-title{font-size:14px;font-weight:700;margin-bottom:6px;}
+.already-body{font-size:13px;color:var(--gray);line-height:1.7;}
+
+.divider{height:1px;background:var(--border);margin:0 20px;}
+
+/* ── カレンダー ── */
+.cal-wrap{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,0.06);}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--gray);}
+.leg-dot{width:13px;height:13px;border-radius:3px;}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.cal-period{font-size:15px;font-weight:700;}
+.cal-btns{display:flex;gap:6px;}
+.cbtn{background:var(--off);border:1.5px solid var(--border);border-radius:6px;padding:5px 13px;font-size:12px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;color:var(--black);}
+.cbtn.active{background:var(--black);color:#fff;border-color:var(--black);}
+
+#yearView{overflow-x:auto;}
+.year-outer{display:flex;gap:4px;}
+.year-days-col{display:flex;flex-direction:column;padding-top:18px;gap:2px;flex-shrink:0;}
+.year-day-lbl{font-size:9px;color:var(--gray);height:13px;display:flex;align-items:center;justify-content:flex-end;padding-right:2px;}
+.year-scroll{flex:1;overflow-x:auto;}
+.year-months-row{display:grid;gap:2px;margin-bottom:4px;}
+.year-month-lbl{font-size:9px;color:var(--gray);}
+.year-grid{display:grid;gap:2px;}
+.year-week{display:flex;flex-direction:column;gap:2px;}
+.yc{width:13px;height:13px;border-radius:2px;cursor:pointer;transition:transform 0.1s;flex-shrink:0;}
+.yc:hover{transform:scale(1.4);z-index:10;position:relative;}
+.yc.empty{background:transparent;pointer-events:none;}
+.yc.closed{background:#ebebeb;cursor:default;}
+.yc.closed:hover{transform:none;}
+
+#weekView{display:none;}
+.week-nav{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.wnav-btn{background:var(--off);border:1.5px solid var(--border);border-radius:6px;padding:5px 13px;font-size:13px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+.week-lbl{font-size:13px;font-weight:700;flex:1;text-align:center;}
+.wk-table{width:100%;border-collapse:collapse;}
+.wk-table th{font-size:11px;font-weight:700;color:var(--gray);padding:6px 3px;text-align:center;}
+.wk-table td{padding:2px;}
+.wc-cell{border-radius:6px;padding:6px 2px;font-size:10px;font-weight:700;color:rgba(0,0,0,0.55);min-height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+.wc-cell .n{font-family:'Bebas Neue',sans-serif;font-size:18px;color:rgba(0,0,0,0.7);line-height:1;}
+.time-th{font-size:10px;color:var(--gray);font-weight:700;text-align:right;padding-right:6px;white-space:nowrap;}
+
+.tooltip{position:fixed;background:rgba(15,15,15,0.9);color:#fff;padding:7px 13px;border-radius:7px;font-size:11px;font-weight:700;pointer-events:none;z-index:300;display:none;white-space:nowrap;transform:translate(-50%,-130%);}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(15,15,15,0.92);color:#fff;padding:11px 24px;border-radius:24px;font-size:12px;font-weight:700;white-space:nowrap;transition:transform 0.28s cubic-bezier(0.175,0.885,0.32,1.275);z-index:999;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+footer{text-align:center;padding:32px 20px;color:#ccc;font-size:12px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="h-logo">✂ HAIR CUT</div>
+  <div class="h-badge">OPEN</div>
+</header>
+
+<!-- ── リアルタイム ── -->
+<div class="section">
+  <div class="sec-title">現在の待ち状況</div>
+
+  <div class="live-card">
+    <div class="live-dot" id="liveDot"></div>
+    <div class="live-info">
+      <div class="live-status" id="liveStatus">—</div>
+      <div class="live-count" id="liveCount">—</div>
+      <div class="live-time" id="liveTime">—</div>
+    </div>
+    <button class="btn-reserve" id="btnReserve" onclick="toggleReserve()">スマホから受付 →</button>
+  </div>
+  <div class="live-note">※ リアルタイム更新（Firebase連携後に自動反映）</div>
+
+  <!-- すでに受付済み -->
+  <div class="already-card" id="alreadyCard">
+    <div class="already-title">⚠ すでに受付済みです</div>
+    <div class="already-body" id="alreadyBody">—</div>
+  </div>
+
+  <!-- 受付フォーム -->
+  <div class="reserve-panel" id="reservePanel">
+    <div class="rp-title">📱 オンライン受付</div>
+    <div class="rp-rules">
+      <ul>
+        <li>受付後 <strong>30分以内</strong> に来店しないと自動キャンセルになります</li>
+        <li>同じ電話番号での重複受付はできません（1日1回）</li>
+        <li>SMSで呼び出し前にご連絡します</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">お名前 <span class="req">必須</span></div>
+      <input class="field-input" id="rpName" type="text" placeholder="田中" maxlength="10" oninput="validateForm()">
+      <div class="field-err" id="nameErr"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">電話番号 <span class="req">必須</span> <span style="font-size:10px;color:var(--gray);font-weight:400;">（SMS通知に使用）</span></div>
+      <input class="field-input" id="rpPhone" type="tel" placeholder="09012345678" maxlength="13" oninput="formatPhone(this); validateForm()">
+      <div class="field-err" id="phoneErr"></div>
+      <div class="field-hint">ハイフンなし11桁で入力（例：09012345678）</div>
+    </div>
+
+    <div class="rp-actions">
+      <button class="btn-cancel-r" onclick="toggleReserve()">キャンセル</button>
+      <button class="btn-submit-r" id="rpSubmit" onclick="doRemoteReserve()" disabled>受付する</button>
+    </div>
+  </div>
+
+  <!-- 完了 -->
+  <div class="reserve-done" id="reserveDone">
+    <div style="font-size:11px;color:rgba(0,0,0,0.4);letter-spacing:0.12em;margin-bottom:2px;">あなたの番号</div>
+    <div class="rd-num" id="rdNum">—</div>
+    <div class="rd-name" id="rdName">—</div>
+    <div class="rd-wait" id="rdWait">—</div>
+    <div class="rd-expire" id="rdExpire">—</div>
+    <div class="rd-msg">番号が呼ばれる前にSMSでお知らせします。<br>30分以内に店舗近くへお越しください。</div>
+    <button class="btn-rd-back" onclick="closeReserveDone()">← 閉じる</button>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── 混雑カレンダー ── -->
+<div class="section">
+  <div class="sec-title">混雑カレンダー</div>
+  <div class="cal-wrap">
+    <div class="legend">
+      <span style="font-size:11px;color:var(--gray);font-weight:700;">混雑度：</span>
+      <div class="leg-item"><div class="leg-dot" style="background:#bbf7d0"></div>空いてる</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#86efac"></div>やや空き</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#fde68a"></div>普通</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#fed7aa"></div>やや混む</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#f87171"></div>混んでる</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#ebebeb;border:1px solid #ccc"></div>休業</div>
+    </div>
+    <div class="cal-nav">
+      <div class="cal-period" id="calPeriod">2026年</div>
+      <div class="cal-btns">
+        <button class="cbtn active" id="btnYear" onclick="switchView('year')">年間</button>
+        <button class="cbtn" id="btnWeek" onclick="switchView('week')">週別</button>
+      </div>
+    </div>
+
+    <div id="yearView">
+      <div class="year-outer">
+        <div class="year-days-col">
+          <div style="height:18px;"></div>
+          <div class="year-day-lbl">日</div>
+          <div class="year-day-lbl">月</div>
+          <div class="year-day-lbl">火</div>
+          <div class="year-day-lbl">水</div>
+          <div class="year-day-lbl">木</div>
+          <div class="year-day-lbl">金</div>
+          <div class="year-day-lbl">土</div>
+        </div>
+        <div class="year-scroll">
+          <div id="ymRow" style="display:grid;gap:2px;margin-bottom:4px;"></div>
+          <div id="ygrid" style="display:grid;gap:2px;"></div>
+        </div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--gray);text-align:center;">日付をタップすると週別詳細を表示</div>
+    </div>
+
+    <div id="weekView">
+      <div class="week-nav">
+        <button class="wnav-btn" onclick="moveWeek(-1)">◀</button>
+        <div class="week-lbl" id="weekLbl">—</div>
+        <button class="wnav-btn" onclick="moveWeek(1)">▶</button>
+      </div>
+      <div id="wkWrap"></div>
+    </div>
+  </div>
+</div>
+
+<footer>© 2026 Hair Cut — デモ版</footer>
+<div class="tooltip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================
+// LIVE STATE
+// ============================
+let waitCount = 2;
+const AVG = 15;
+const EXPIRE_MIN = 30;
+
+function updateLive(){
+  const dot=document.getElementById('liveDot');
+  const st=document.getElementById('liveStatus');
+  const ct=document.getElementById('liveCount');
+  const tm=document.getElementById('liveTime');
+  dot.className='live-dot'+(waitCount>=5?' full':waitCount>=3?' busy':'');
+  st.textContent=waitCount===0?'ただいま空いています':waitCount<=2?'少し待ちがあります':'混雑しています';
+  ct.innerHTML=waitCount===0?`<span style="font-size:22px;font-family:'Noto Sans JP',sans-serif;font-weight:700;">待ちなし</span>`:`${waitCount}<em>人待ち</em>`;
+  tm.textContent=waitCount===0?'すぐにご案内できます':`目安 約${waitCount*AVG}分`;
+}
+updateLive();
+
+// ============================
+// VALIDATION
+// ============================
+// 電話番号：ハイフン自動除去
+function formatPhone(el){
+  el.value = el.value.replace(/[^\d]/g,'');
+}
+
+function validateForm(){
+  const name = document.getElementById('rpName').value.trim();
+  const phone = document.getElementById('rpPhone').value.replace(/[^\d]/g,'');
+  let valid = true;
+
+  // 名前
+  const nameErr = document.getElementById('nameErr');
+  const nameInput = document.getElementById('rpName');
+  if(!name){
+    nameErr.textContent=''; nameInput.className='field-input'; valid=false;
+  } else {
+    nameErr.textContent=''; nameInput.className='field-input ok';
+  }
+
+  // 電話番号
+  const phoneErr = document.getElementById('phoneErr');
+  const phoneInput = document.getElementById('rpPhone');
+  if(!phone){
+    phoneErr.textContent=''; phoneInput.className='field-input'; valid=false;
+  } else if(phone.length!==11){
+    phoneErr.innerHTML='⚠ 11桁で入力してください（現在 '+phone.length+' 桁）';
+    phoneInput.className='field-input error'; valid=false;
+  } else if(!/^0[789]0/.test(phone)){
+    phoneErr.innerHTML='⚠ 携帯電話番号を入力してください（070/080/090）';
+    phoneInput.className='field-input error'; valid=false;
+  } else {
+    // 重複チェック（同日登録済み）
+    const today = new Date().toDateString();
+    const key = 'rsv_'+phone+'_'+today;
+    if(localStorage.getItem(key)){
+      phoneErr.innerHTML='⚠ この番号はすでに本日受付済みです';
+      phoneInput.className='field-input error'; valid=false;
+    } else {
+      phoneErr.textContent='✓ OK'; phoneErr.style.color='var(--green)';
+      phoneInput.className='field-input ok';
+    }
+  }
+
+  document.getElementById('rpSubmit').disabled = !valid;
+  return valid;
+}
+
+// ============================
+// RESERVE
+// ============================
+let remoteNextId = 10;
+
+function toggleReserve(){
+  // 受付済みチェック
+  const phone = document.getElementById('rpPhone').value.replace(/[^\d]/g,'');
+  document.getElementById('reservePanel').classList.toggle('show');
+  document.getElementById('reserveDone').classList.remove('show');
+  document.getElementById('alreadyCard').classList.remove('show');
+}
+
+function doRemoteReserve(){
+  if(!validateForm()) return;
+
+  const name = document.getElementById('rpName').value.trim();
+  const phone = document.getElementById('rpPhone').value.replace(/[^\d]/g,'');
+
+  // 重複チェック
+  const today = new Date().toDateString();
+  const key = 'rsv_'+phone+'_'+today;
+  if(localStorage.getItem(key)){
+    showAlready(name, phone, localStorage.getItem(key));
+    document.getElementById('reservePanel').classList.remove('show');
+    return;
+  }
+
+  const id = remoteNextId++;
+  waitCount++;
+  updateLive();
+
+  // 登録（30分有効）
+  const expireAt = Date.now() + EXPIRE_MIN*60*1000;
+  const rsvData = JSON.stringify({id, name, phone, expireAt});
+  localStorage.setItem(key, rsvData);
+
+  // 30分後に自動キャンセル（デモ用）
+  setTimeout(()=>{
+    localStorage.removeItem(key);
+    if(waitCount>0){waitCount--;updateLive();}
+    toast(`⏱ ${name}さん（${id}番）の受付期限切れ`);
+  }, EXPIRE_MIN*60*1000);
+
+  // UI更新
+  document.getElementById('rpName').value='';
+  document.getElementById('rpPhone').value='';
+  document.getElementById('reservePanel').classList.remove('show');
+
+  const before = waitCount-1;
+  const expireTime = new Date(expireAt);
+  const expireStr = `${expireTime.getHours()}:${String(expireTime.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('rdNum').textContent=id;
+  document.getElementById('rdName').textContent=name+' さん';
+  document.getElementById('rdWait').textContent=before===0?'まもなくご案内します':`あなたの前に ${before} 人・約 ${before*AVG} 分`;
+  document.getElementById('rdExpire').textContent=`⏱ ${expireStr} までに来店してください（${EXPIRE_MIN}分以内）`;
+  document.getElementById('reserveDone').classList.add('show');
+  document.getElementById('btnReserve').disabled=true;
+  toast(`✓ ${name}さん（${id}番）受付完了`);
+}
+
+function showAlready(name, phone, dataStr){
+  try{
+    const d = JSON.parse(dataStr);
+    const expireTime = new Date(d.expireAt);
+    const expStr = `${expireTime.getHours()}:${String(expireTime.getMinutes()).padStart(2,'0')}`;
+    document.getElementById('alreadyBody').innerHTML=
+      `${d.name} さん（${d.id}番）で受付済みです。<br>有効期限：${expStr} まで<br><br>キャンセルする場合は店舗にお電話ください。`;
+    document.getElementById('alreadyCard').classList.add('show');
+  }catch(e){}
+}
+
+function closeReserveDone(){
+  document.getElementById('reserveDone').classList.remove('show');
+  document.getElementById('btnReserve').disabled=false;
+}
+
+// ============================
+// HEATMAP DATA
+// ============================
+const HSCORE={
+  0:[[10,5],[11,7],[12,6],[13,5],[14,6],[15,5],[16,4],[17,3],[18,2]], // 日
+  1:null, // 月（定休）
+  2:[[10,2],[11,3],[12,4],[13,3],[14,2],[15,2],[16,2],[17,2],[18,1]],
+  3:[[10,3],[11,4],[12,5],[13,4],[14,3],[15,3],[16,3],[17,2],[18,1]],
+  4:[[10,2],[11,3],[12,4],[13,3],[14,2],[15,2],[16,2],[17,2],[18,1]],
+  5:[[10,4],[11,6],[12,7],[13,5],[14,4],[15,4],[16,5],[17,6],[18,3]],
+  6:[[10,6],[11,8],[12,8],[13,7],[14,6],[15,7],[16,6],[17,5],[18,3]],
+};
+const COLORS=['','#dcfce7','#bbf7d0','#86efac','#fef9c3','#fde68a','#fed7aa','#fecaca','#f87171'];
+const LABELS=['','ほぼ空き','空いてる','やや空き','普通','やや混む','混んでる','かなり混む','大混雑'];
+
+function dayAvg(date){
+  const dow=date.getDay();
+  if(!HSCORE[dow]) return 0;
+  const s=HSCORE[dow].map(r=>r[1]);
+  return Math.round(s.reduce((a,b)=>a+b)/s.length);
+}
+
+// ============================
+// YEAR VIEW
+// ============================
+const YEAR=2026;
+let currentWeekDate=new Date();
+
+function buildYear(){
+  const grid=document.getElementById('ygrid');
+  const mrow=document.getElementById('ymRow');
+  grid.innerHTML=''; mrow.innerHTML='';
+
+  const jan1=new Date(YEAR,0,1);
+  const startDow=jan1.getDay();
+  const dec31=new Date(YEAR,11,31);
+  const totalDays=Math.floor((dec31-jan1)/86400000)+1;
+  const totalWeeks=Math.ceil((startDow+totalDays)/7);
+
+  grid.style.gridTemplateColumns=`repeat(${totalWeeks},13px)`;
+  mrow.style.gridTemplateColumns=`repeat(${totalWeeks},13px)`;
+
+  // 月ラベル
+  const mlbls=new Array(totalWeeks).fill('');
+  for(let m=0;m<12;m++){
+    const d=new Date(YEAR,m,1);
+    const di=Math.floor((d-jan1)/86400000);
+    const wi=Math.floor((startDow+di)/7);
+    mlbls[wi]=(m+1)+'月';
+  }
+  mlbls.forEach(l=>{
+    const el=document.createElement('div');
+    el.className='year-month-lbl';el.textContent=l;
+    mrow.appendChild(el);
+  });
+
+  for(let w=0;w<totalWeeks;w++){
+    const col=document.createElement('div');
+    col.className='year-week';
+    for(let d=0;d<7;d++){
+      const di=w*7+d-startDow;
+      const date=new Date(YEAR,0,1+di);
+      const cell=document.createElement('div');
+      if(di<0||di>=totalDays||date.getFullYear()!==YEAR){
+        cell.className='yc empty';
+      } else if(date.getDay()===1){
+        cell.className='yc closed';
+        cell.title='定休日（月曜）';
+      } else {
+        const sc=dayAvg(date);
+        cell.className='yc';
+        cell.style.background=COLORS[Math.min(8,Math.max(1,sc))];
+        const ds=`${date.getMonth()+1}/${date.getDate()}`;
+        const dw=['日','月','火','水','木','金','土'][date.getDay()];
+        cell.addEventListener('mouseenter',e=>showTip(e,`${ds}(${dw}) ${LABELS[Math.min(8,Math.max(1,sc))]}`));
+        cell.addEventListener('mouseleave',()=>document.getElementById('tip').style.display='none');
+        cell.addEventListener('click',()=>{currentWeekDate=new Date(date);switchView('week');});
+      }
+      col.appendChild(cell);
+    }
+    grid.appendChild(col);
+  }
+}
+
+// ============================
+// WEEK VIEW
+// ============================
+const HOURS=[10,11,12,13,14,15,16,17,18];
+let weekOffset=0;
+
+function getWeekStart(d){
+  const r=new Date(d);r.setDate(r.getDate()-r.getDay());return r;
+}
+
+function buildWeek(){
+  const ws=getWeekStart(currentWeekDate);
+  ws.setDate(ws.getDate()+weekOffset*7);
+  const we=new Date(ws);we.setDate(we.getDate()+6);
+  const f=d=>`${d.getMonth()+1}/${d.getDate()}`;
+  document.getElementById('weekLbl').textContent=`${f(ws)}（日）〜 ${f(we)}（土）`;
+  document.getElementById('calPeriod').textContent=`${ws.getFullYear()}年 ${ws.getMonth()+1}月`;
+
+  const dows=['日','月','火','水','木','金','土'];
+  let h=`<table class="wk-table"><thead><tr><th></th>`;
+  for(let d=0;d<7;d++){
+    const dt=new Date(ws);dt.setDate(dt.getDate()+d);
+    h+=`<th>${dows[d]}<br><span style="font-weight:400;font-size:9px;">${dt.getMonth()+1}/${dt.getDate()}</span></th>`;
+  }
+  h+=`</tr></thead><tbody>`;
+  HOURS.forEach(hr=>{
+    h+=`<tr><td class="time-th">${hr}:00</td>`;
+    for(let d=0;d<7;d++){
+      const dt=new Date(ws);dt.setDate(dt.getDate()+d);
+      const dow=dt.getDay();
+      if(dow===1){
+        h+=`<td><div class="wc-cell" style="background:#f0f0f0;color:#bbb;font-size:10px;">休業</div></td>`;
+      } else {
+        const row=HSCORE[dow]?HSCORE[dow].find(r=>r[0]===hr):null;
+        const sc=row?row[1]:0;
+        const bg=COLORS[Math.min(8,Math.max(1,sc))];
+        const lbl=LABELS[Math.min(8,Math.max(1,sc))];
+        h+=`<td><div class="wc-cell" style="background:${bg};">
+          <div class="n">${sc}</div>
+          <div style="font-size:9px;">${lbl}</div>
+        </div></td>`;
+      }
+    }
+    h+=`</tr>`;
+  });
+  h+=`</tbody></table>`;
+  document.getElementById('wkWrap').innerHTML=h;
+}
+
+function moveWeek(dir){weekOffset+=dir;buildWeek();}
+
+// ============================
+// VIEW SWITCH
+// ============================
+function switchView(v){
+  document.getElementById('yearView').style.display=v==='year'?'block':'none';
+  document.getElementById('weekView').style.display=v==='week'?'block':'none';
+  document.getElementById('btnYear').classList.toggle('active',v==='year');
+  document.getElementById('btnWeek').classList.toggle('active',v==='week');
+  document.getElementById('calPeriod').textContent=v==='year'?`${YEAR}年`:'';
+  if(v==='week'){weekOffset=0;buildWeek();}
+}
+
+// ============================
+// TOOLTIP / TOAST
+// ============================
+function showTip(e,msg){
+  const t=document.getElementById('tip');
+  t.textContent=msg;t.style.display='block';
+  t.style.left=e.clientX+'px';t.style.top=e.clientY+'px';
+}
+let tt;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+buildYear();
+</script>
+</body>
+</html>

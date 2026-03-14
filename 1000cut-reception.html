@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>受付</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#111;--white:#fff;--off:#f7f5f0;
+  --red:#e63020;--yellow:#f7c800;--green:#22c55e;
+  --gray:#888;--border:#e8e8e8;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;font-family:'Noto Sans JP',sans-serif;background:var(--white);}
+.screen{display:none;width:100%;min-height:100%;}
+.screen.active{display:flex;flex-direction:column;}
+
+/* ── CUSTOMER ── */
+#customer{background:var(--white);}
+.c-header{background:var(--black);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative;}
+.c-logo{font-family:'Bebas Neue',sans-serif;color:#fff;font-size:28px;letter-spacing:0.06em;}
+.c-badge{display:none;}
+.c-badge.closed{display:block;background:#555;color:#fff;font-size:9px;font-weight:700;letter-spacing:0.15em;padding:3px 10px;border-radius:2px;}
+.gear-btn{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.3);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.gear-btn:active{background:rgba(255,255,255,0.15);}
+
+.wait-bar{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--off);}
+.wi{flex:1;text-align:center;padding:12px 8px;}
+.wi+.wi{border-left:1px solid var(--border);}
+.wi-lbl{font-size:10px;color:var(--gray);letter-spacing:0.08em;margin-bottom:3px;}
+.wi-val{font-family:'Bebas Neue',sans-serif;color:var(--black);font-size:36px;line-height:1;}
+.wi-val em{font-size:13px;font-family:'Noto Sans JP',sans-serif;font-weight:300;font-style:normal;margin-left:2px;color:var(--gray);}
+
+.c-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px 40px;display:flex;flex-direction:column;gap:16px;}
+
+.closed-banner{background:var(--black);color:#fff;border-radius:12px;padding:24px;text-align:center;display:none;}
+.closed-banner.show{display:block;}
+.cb-icon{font-size:36px;margin-bottom:8px;}
+.cb-title{font-size:20px;font-weight:900;margin-bottom:6px;}
+.cb-msg{font-size:13px;color:rgba(255,255,255,0.5);line-height:1.7;}
+
+.input-card{background:#fff;border-radius:14px;border:1px solid var(--border);padding:20px;box-shadow:0 1px 6px rgba(0,0,0,0.05);}
+.ic-title{font-size:13px;color:var(--gray);letter-spacing:0.06em;margin-bottom:14px;}
+.ic-input{width:100%;background:var(--off);border:2px solid var(--border);border-radius:10px;padding:16px 20px;font-size:32px;font-weight:900;font-family:'Noto Sans JP',sans-serif;color:var(--black);outline:none;transition:border-color 0.15s;-webkit-appearance:none;}
+.ic-input::placeholder{color:#ccc;font-size:20px;font-weight:400;}
+.ic-input:focus{border-color:var(--black);}
+.btn-register{width:100%;height:60px;background:var(--red);color:#fff;border:none;border-radius:10px;font-size:22px;font-weight:900;font-family:'Noto Sans JP',sans-serif;letter-spacing:0.06em;cursor:pointer;transition:opacity 0.15s,transform 0.1s;margin-top:12px;}
+.btn-register:disabled{background:#ccc;cursor:default;}
+.btn-register:not(:disabled):active{transform:scale(0.98);}
+
+.ticket-card{background:var(--yellow);border-radius:18px;padding:32px 24px;text-align:center;box-shadow:0 4px 24px rgba(247,200,0,0.3);animation:popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);display:none;}
+.ticket-card.show{display:block;}
+@keyframes popIn{from{transform:scale(0.85);opacity:0}to{transform:scale(1);opacity:1}}
+.tk-lbl{font-size:11px;color:rgba(0,0,0,0.4);letter-spacing:0.15em;margin-bottom:2px;}
+.tk-num{font-family:'Bebas Neue',sans-serif;font-size:110px;color:var(--black);line-height:0.9;}
+.tk-name{font-size:26px;font-weight:900;color:var(--black);margin:8px 0 10px;}
+.tk-wait{font-size:14px;color:rgba(0,0,0,0.5);margin-bottom:6px;}
+.tk-msg{font-size:12px;color:rgba(0,0,0,0.4);line-height:1.9;}
+.btn-back{margin-top:18px;background:var(--black);color:#fff;border:none;border-radius:8px;padding:14px 40px;font-size:15px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+
+.list-card{background:#fff;border-radius:14px;border:1px solid var(--border);padding:16px 20px;box-shadow:0 1px 6px rgba(0,0,0,0.05);}
+.lc-title{font-size:10px;font-weight:700;letter-spacing:0.15em;color:var(--gray);margin-bottom:10px;}
+.lr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.lr:last-child{border-bottom:none;}
+.lr-no{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--red);width:28px;text-align:center;flex-shrink:0;}
+.lr-name{font-size:15px;font-weight:700;flex:1;color:var(--black);}
+.lr-eta{font-size:11px;color:var(--gray);}
+.lr-st{font-size:9px;padding:2px 8px;border-radius:20px;font-weight:700;white-space:nowrap;}
+.lr-st.now{background:var(--red);color:#fff;}
+.lr-st.wait{background:#e8e8e8;color:var(--gray);}
+.list-empty{color:#ccc;font-size:13px;text-align:center;padding:16px 0;}
+
+/* ── STAFF ── */
+#staff{background:#f3f3f3;}
+.s-header{background:var(--black);padding:14px 20px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;}
+.s-title{color:#fff;font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:0.05em;}
+.s-right{display:flex;align-items:center;gap:12px;}
+.tog-row{display:flex;align-items:center;gap:6px;cursor:pointer;}
+.tog-lbl{color:rgba(255,255,255,0.45);font-size:10px;}
+.tog{width:40px;height:22px;background:#3a3a3a;border-radius:11px;position:relative;transition:background 0.2s;}
+.tog.on{background:var(--red);}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:left 0.2s;}
+.tog.on::after{left:21px;}
+.tog.green.on{background:var(--green);}
+.btn-x{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.7);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.btn-x:active{background:rgba(255,255,255,0.2);}
+
+.s-body{flex:1;padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;}
+.stats{display:flex;gap:8px;}
+.stat{flex:1;background:#fff;border-radius:10px;padding:12px 8px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+.sn{font-family:'Bebas Neue',sans-serif;font-size:38px;color:var(--black);line-height:1;}
+.sl{font-size:10px;color:var(--gray);letter-spacing:0.08em;margin-top:2px;}
+.sec{font-size:10px;font-weight:700;letter-spacing:0.14em;color:var(--gray);margin-bottom:8px;}
+
+/* 施術中カード */
+.current-card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,0.06);border-left:4px solid var(--red);}
+.current-label{font-size:10px;font-weight:700;letter-spacing:0.12em;color:var(--red);margin-bottom:8px;}
+.current-inner{display:flex;align-items:center;gap:14px;}
+.current-no{font-family:'Bebas Neue',sans-serif;font-size:52px;color:var(--black);line-height:1;width:52px;text-align:center;flex-shrink:0;}
+.current-info{flex:1;}
+.current-name{font-size:20px;font-weight:900;margin-bottom:3px;}
+.current-sub{font-size:11px;color:var(--gray);}
+.current-acts{display:flex;gap:8px;margin-top:12px;}
+.btn-done{flex:2;background:var(--red);color:#fff;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+.btn-skip{flex:1;background:#e8e8e8;color:var(--gray);border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+.btn-done:active{opacity:0.8;}
+.btn-skip:active{background:#d0d0d0;}
+.no-current{background:#fff;border-radius:10px;padding:20px;text-align:center;color:#ccc;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+
+.q-list{display:flex;flex-direction:column;gap:6px;}
+.qc{background:#fff;border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+.q-n{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--black);width:38px;text-align:center;flex-shrink:0;}
+.q-info{flex:1;}
+.q-nm{font-size:15px;font-weight:700;margin-bottom:2px;}
+.q-sub{font-size:11px;color:var(--gray);}
+.empty-q{text-align:center;padding:32px 0;color:#ccc;}
+.empty-q .ico{font-size:32px;margin-bottom:8px;}
+
+.master-box{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,0.06);border-left:4px solid var(--yellow);}
+.master-ttl{font-size:10px;font-weight:700;letter-spacing:0.12em;color:var(--gray);margin-bottom:10px;}
+.master-acts{display:flex;gap:8px;flex-wrap:wrap;}
+.bm{background:var(--off);color:var(--black);border:1.5px solid var(--border);border-radius:7px;padding:8px 14px;font-size:12px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+.bm.danger{background:#fff2f0;color:var(--red);border-color:#ffd0ca;}
+
+/* PIN */
+.pin-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);z-index:200;align-items:center;justify-content:center;}
+.pin-overlay.show{display:flex;}
+.pin-box{background:#fff;border-radius:20px;padding:28px 32px;width:280px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.25);animation:popIn 0.3s cubic-bezier(0.175,0.885,0.32,1.275);}
+.pin-icon{font-size:28px;margin-bottom:6px;}
+.pin-title{font-size:12px;color:var(--gray);letter-spacing:0.1em;margin-bottom:12px;}
+.pin-dots{display:flex;gap:10px;justify-content:center;margin-bottom:12px;}
+.pd{width:12px;height:12px;border-radius:50%;border:2px solid var(--border);background:transparent;transition:all 0.15s;}
+.pd.on{background:var(--black);border-color:var(--black);}
+.pd.err{background:var(--red);border-color:var(--red);}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;}
+.pb{background:var(--off);border:1.5px solid var(--border);border-radius:8px;height:50px;font-size:20px;font-weight:700;font-family:'Noto Sans JP',sans-serif;color:var(--black);cursor:pointer;transition:background 0.08s,transform 0.08s;}
+.pb:active{background:#ddd;transform:scale(0.94);}
+.pb.sub{font-size:11px;color:var(--gray);}
+.pin-err{color:var(--red);font-size:11px;min-height:14px;margin-top:2px;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(15,15,15,0.92);color:#fff;padding:11px 22px;border-radius:24px;font-size:12px;font-weight:700;white-space:nowrap;transition:transform 0.28s cubic-bezier(0.175,0.885,0.32,1.275);z-index:999;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- ── CUSTOMER ── -->
+<div class="screen active" id="customer">
+  <div class="c-header">
+    <div class="c-logo">✂ HAIR CUT</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="c-badge" id="cBadge">受付終了</div>
+      <button class="gear-btn" onclick="openPin()">⚙</button>
+    </div>
+  </div>
+
+  <div class="wait-bar">
+    <div class="wi">
+      <div class="wi-lbl">待ち人数</div>
+      <div class="wi-val" id="dispCount">0<em>人</em></div>
+    </div>
+    <div class="wi">
+      <div class="wi-lbl">目安待ち時間</div>
+      <div class="wi-val" id="dispTime">0<em>分</em></div>
+    </div>
+  </div>
+
+  <div class="c-body" id="cBody">
+    <div class="closed-banner" id="closedBanner">
+      <div class="cb-icon">🚫</div>
+      <div class="cb-title">本日の受付は終了しました</div>
+      <div class="cb-msg">またのご来店をお待ちしております。</div>
+    </div>
+
+    <div class="input-card" id="formCard">
+      <div class="ic-title">お名前を入力してください（例：田中 / Tanaka）</div>
+      <input class="ic-input" id="nameInput" type="text" placeholder="田中 / Tanaka"
+        maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false"
+        oninput="onNameInput()">
+      <button class="btn-register" id="regBtn" onclick="doRegister()" disabled>受　付　す　る</button>
+    </div>
+
+    <div class="ticket-card" id="ticket">
+      <div class="tk-lbl">あなたの番号</div>
+      <div class="tk-num" id="tkNum">—</div>
+      <div class="tk-name" id="tkName">—</div>
+      <div class="tk-wait" id="tkWait">—</div>
+      <div class="tk-msg">番号が呼ばれましたらお席へどうぞ。<br>この画面をスタッフにお見せください。</div>
+      <button class="btn-back" onclick="backToForm()">← 最初に戻る</button>
+    </div>
+
+    <div class="list-card">
+      <div class="lc-title">現在の待ち状況</div>
+      <div id="listBody"><div class="list-empty">待ちなし</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── STAFF ── -->
+<div class="screen" id="staff">
+  <div class="s-header">
+    <div class="s-title">✂ Staff</div>
+    <div class="s-right">
+      <div class="tog-row" onclick="toggleClosed()">
+        <span class="tog-lbl">受付</span>
+        <div class="tog green on" id="closedTog"></div>
+      </div>
+      <div class="tog-row" onclick="toggleSMS()">
+        <span class="tog-lbl">SMS</span>
+        <div class="tog" id="smsTog"></div>
+      </div>
+      <button class="btn-x" onclick="goCustomer()">×</button>
+    </div>
+  </div>
+
+  <div class="s-body">
+    <div class="stats">
+      <div class="stat"><div class="sn" id="sCnt">0</div><div class="sl">待ち人数</div></div>
+      <div class="stat"><div class="sn" id="sMin">0</div><div class="sl">目安待ち(分)</div></div>
+      <div class="stat"><div class="sn" id="sDone">0</div><div class="sl">本日完了</div></div>
+    </div>
+
+    <!-- 施術中 -->
+    <div>
+      <div class="sec">施術中</div>
+      <div id="currentArea">
+        <div class="no-current">現在施術中のお客様はいません</div>
+      </div>
+    </div>
+
+    <!-- 待ち一覧 -->
+    <div>
+      <div class="sec">待ち一覧</div>
+      <div class="q-list" id="qList">
+        <div class="empty-q"><div class="ico">✂️</div><p>待ちなし</p></div>
+      </div>
+    </div>
+
+    <div class="master-box" id="masterBox" style="display:none;">
+      <div class="master-ttl">⚙ 管理者メニュー</div>
+      <div class="master-acts">
+        <button class="bm" onclick="resetDaily()">本日データをリセット</button>
+        <button class="bm danger" onclick="clearAll()">全データ消去</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PIN -->
+<div class="pin-overlay" id="pinModal">
+  <div class="pin-box">
+    <div class="pin-icon">🔒</div>
+    <div class="pin-title">暗証番号を入力</div>
+    <div class="pin-dots">
+      <div class="pd" id="pd0"></div><div class="pd" id="pd1"></div>
+      <div class="pd" id="pd2"></div><div class="pd" id="pd3"></div>
+    </div>
+    <div class="pin-grid">
+      <button class="pb" onclick="pi('1')">1</button>
+      <button class="pb" onclick="pi('2')">2</button>
+      <button class="pb" onclick="pi('3')">3</button>
+      <button class="pb" onclick="pi('4')">4</button>
+      <button class="pb" onclick="pi('5')">5</button>
+      <button class="pb" onclick="pi('6')">6</button>
+      <button class="pb" onclick="pi('7')">7</button>
+      <button class="pb" onclick="pi('8')">8</button>
+      <button class="pb" onclick="pi('9')">9</button>
+      <button class="pb sub" onclick="closePin()">取消</button>
+      <button class="pb" onclick="pi('0')">0</button>
+      <button class="pb sub" onclick="pdel()">⌫</button>
+    </div>
+    <div class="pin-err" id="pinErr"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CHAIRS = 3; // 椅子台数（待ち時間計算のみに使用）
+const AVG = 15;
+const PIN_S = '1111', PIN_M = '9999';
+
+let queue = [], current = null, nextId = 1, doneCount = 0, smsOn = false, isClosed = false;
+let pinBuf = '';
+
+// ── 名前入力 ──
+function onNameInput(){
+  const v = document.getElementById('nameInput').value.trim();
+  document.getElementById('regBtn').disabled = !v || isClosed;
+}
+
+// ── 受付 ──
+function doRegister(){
+  if(isClosed) return;
+  const name = document.getElementById('nameInput').value.trim();
+  if(!name) return;
+  const entry = {id: nextId++, name};
+  
+  // 施術中が空ならすぐ案内
+  if(!current){
+    current = entry;
+    document.getElementById('tkWait').textContent = 'まもなくご案内します';
+  } else {
+    queue.push(entry);
+    const pos = queue.length;
+    const wait = Math.ceil(pos / CHAIRS) * AVG;
+    document.getElementById('tkWait').textContent = `あなたの前に ${pos} 人・約 ${wait} 分`;
+  }
+
+  document.getElementById('tkNum').textContent  = entry.id;
+  document.getElementById('tkName').textContent = entry.name + ' さん';
+  document.getElementById('formCard').style.display = 'none';
+  document.getElementById('ticket').classList.add('show');
+  document.getElementById('nameInput').value = '';
+  document.getElementById('regBtn').disabled = true;
+  toast(`✓ ${name}さん（${entry.id}番）受付完了`);
+  render();
+}
+
+function backToForm(){
+  document.getElementById('formCard').style.display = 'block';
+  document.getElementById('ticket').classList.remove('show');
+  document.getElementById('cBody').scrollTop = 0;
+}
+
+// ── 完了 ──
+function completeCurrent(){
+  if(!current) return;
+  const done = current;
+  doneCount++;
+  current = queue.length > 0 ? queue.shift() : null;
+  if(current){
+    if(smsOn) toast(`📱 SMS → ${current.name}さん「まもなくご案内します」`);
+    else toast(`✓ ${done.name}さん完了 → ${current.name}さんへ`);
+    if(queue.length > 0 && smsOn)
+      setTimeout(()=>toast(`📱 SMS → ${queue[0].name}さん「あと少しです」`),1500);
+  } else {
+    toast(`✓ ${done.name}さん完了。待ちなし。`);
+  }
+  render();
+}
+
+// ── スキップ ──
+function skipCurrent(){
+  if(!current) return;
+  const skipped = current;
+  current = queue.length > 0 ? queue.shift() : null;
+  toast(`⏭ ${skipped.name}さん（${skipped.id}番）スキップ`);
+  render();
+}
+
+// ── 受付停止 ──
+function toggleClosed(){
+  isClosed = !isClosed;
+  document.getElementById('closedTog').classList.toggle('on', !isClosed);
+  document.getElementById('closedBanner').classList.toggle('show', isClosed);
+  document.getElementById('formCard').style.display = isClosed ? 'none' : 'block';
+  document.getElementById('ticket').classList.remove('show');
+  document.getElementById('cBadge').classList.toggle('closed', isClosed);
+  toast(isClosed ? '🚫 受付を停止しました' : '✅ 受付を再開しました');
+}
+
+// ── SMS ──
+function toggleSMS(){
+  smsOn = !smsOn;
+  document.getElementById('smsTog').classList.toggle('on', smsOn);
+  toast(`SMS通知 ${smsOn ? 'ON' : 'OFF'}`);
+}
+
+// ── PIN ──
+function openPin(){ pinBuf=''; updDots(); document.getElementById('pinErr').textContent=''; document.getElementById('pinModal').classList.add('show'); }
+function closePin(){ document.getElementById('pinModal').classList.remove('show'); }
+function pi(d){ if(pinBuf.length>=4)return; pinBuf+=d; updDots(); if(pinBuf.length===4)setTimeout(chkPin,100); }
+function pdel(){ pinBuf=pinBuf.slice(0,-1); updDots(); }
+function updDots(){ for(let i=0;i<4;i++){const el=document.getElementById('pd'+i);el.classList.remove('on','err');if(i<pinBuf.length)el.classList.add('on');} }
+function chkPin(){
+  if(pinBuf===PIN_M){ closePin(); document.getElementById('masterBox').style.display='block'; goStaff(); toast('管理者でログイン'); }
+  else if(pinBuf===PIN_S){ closePin(); document.getElementById('masterBox').style.display='none'; goStaff(); toast('スタッフ画面へ移動'); }
+  else{
+    for(let i=0;i<4;i++) document.getElementById('pd'+i).classList.add('err');
+    document.getElementById('pinErr').textContent='暗証番号が違います';
+    setTimeout(()=>{ pinBuf=''; updDots(); document.getElementById('pinErr').textContent=''; },1200);
+  }
+}
+
+// ── 画面切替 ──
+function goStaff(){ document.getElementById('customer').classList.remove('active'); document.getElementById('staff').classList.add('active'); }
+function goCustomer(){ document.getElementById('staff').classList.remove('active'); document.getElementById('customer').classList.add('active'); }
+
+// ── 管理 ──
+function resetDaily(){ if(!confirm('完了件数をリセットしますか？'))return; doneCount=0; render(); toast('リセットしました'); }
+function clearAll(){ if(!confirm('全データを消去しますか？'))return; queue=[]; current=null; nextId=1; doneCount=0; render(); toast('消去しました'); }
+
+// ── RENDER ──
+function render(){
+  const waitCount = queue.length;
+  const totalWaiting = current ? waitCount : 0;
+  const estMin = waitCount === 0 ? 0 : Math.ceil(waitCount / CHAIRS) * AVG;
+
+  document.getElementById('dispCount').innerHTML = `${waitCount}<em>人</em>`;
+  document.getElementById('dispTime').innerHTML  = `${estMin}<em>分</em>`;
+
+  // 待ちリスト（お客様）
+  const lb = document.getElementById('listBody');
+  const allItems = [
+    ...(current ? [{isCurrent:true, entry:current}] : []),
+    ...queue.map((q,i)=>({isCurrent:false, entry:q, pos:i}))
+  ];
+  lb.innerHTML = allItems.length === 0
+    ? '<div class="list-empty">待ちなし</div>'
+    : allItems.map(item=>{
+        if(item.isCurrent) return `<div class="lr">
+          <div class="lr-no">${item.entry.id}</div>
+          <div class="lr-name">${item.entry.name}</div>
+          <div class="lr-eta">施術中</div>
+          <div class="lr-st now">施術中</div>
+        </div>`;
+        const w = Math.ceil((item.pos+1) / CHAIRS) * AVG;
+        return `<div class="lr">
+          <div class="lr-no">${item.entry.id}</div>
+          <div class="lr-name">${item.entry.name}</div>
+          <div class="lr-eta">約${w}分</div>
+          <div class="lr-st wait">待ち</div>
+        </div>`;
+      }).join('');
+
+  // スタッフ統計
+  document.getElementById('sCnt').textContent  = waitCount;
+  document.getElementById('sMin').textContent  = estMin;
+  document.getElementById('sDone').textContent = doneCount;
+
+  // 施術中エリア
+  const ca = document.getElementById('currentArea');
+  ca.innerHTML = current
+    ? `<div class="current-card">
+        <div class="current-label">▶ 施術中</div>
+        <div class="current-inner">
+          <div class="current-no">${current.id}</div>
+          <div class="current-info">
+            <div class="current-name">${current.name} さん</div>
+            <div class="current-sub">次は ${queue.length > 0 ? queue[0].name+'さん' : '待ちなし'}</div>
+          </div>
+        </div>
+        <div class="current-acts">
+          <button class="btn-done" onclick="completeCurrent()">完了 ✓</button>
+          <button class="btn-skip" onclick="skipCurrent()">スキップ</button>
+        </div>
+      </div>`
+    : '<div class="no-current">現在施術中のお客様はいません</div>';
+
+  // 待ち一覧（スタッフ）
+  const ql = document.getElementById('qList');
+  ql.innerHTML = queue.length === 0
+    ? '<div class="empty-q"><div class="ico">✂️</div><p>待ちなし</p></div>'
+    : queue.map((q,i)=>{
+        const w = Math.ceil((i+1)/CHAIRS)*AVG;
+        return `<div class="qc">
+          <div class="q-n">${q.id}</div>
+          <div class="q-info">
+            <div class="q-nm">${q.name} さん</div>
+            <div class="q-sub">待ち ${i+1}番目・約${w}分</div>
+          </div>
+        </div>`;
+      }).join('');
+}
+
+let tt;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+render();
+</script>
+</body>
+</html>
